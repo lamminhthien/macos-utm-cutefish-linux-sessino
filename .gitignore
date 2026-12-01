@@ -1,0 +1,7 @@
+.DS_Store
+local/
+*.utm/
+*.qcow2
+*.img
+*.iso
+*.log
