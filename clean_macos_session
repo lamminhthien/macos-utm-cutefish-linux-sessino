@@ -1,0 +1,32 @@
+#!/bin/bash
+VM_NAME="YOUR_VM_NAME"
+UTMCTL="/Applications/UTM.app/Contents/MacOS/utmctl"
+CURRENT_USER=$(stat -f "%Su" /dev/console)
+
+echo "Entering Lean VM Mode..."
+
+# 1. Pause heavy macOS background indexing & backups
+mdutil -a -i off >/dev/null 2>&1
+tmutil disable >/dev/null 2>&1
+
+# 2. Reduce WindowServer visual overhead for the session
+sudo -u "$CURRENT_USER" defaults write com.apple.universalaccess reduceTransparency -bool true
+sudo -u "$CURRENT_USER" defaults write com.apple.universalaccess reduceMotion -bool true
+
+# 3. Stop common heavy user-level background processes (safe to restart)
+killall -9 photoanalysisd mediaanalysisd bird cloudd 2>/dev/null || true
+
+# 4. Launch UTM normally (with UI) and start the VM
+sudo -u "$CURRENT_USER" open -a UTM
+sleep 2
+sudo -u "$CURRENT_USER" "$UTMCTL" start "$VM_NAME"
+
+echo "VM '$VM_NAME' is running with UI."
+echo "Press [Enter] after you shut down the VM to restore macOS background services..."
+read -r
+
+# 5. Restore host services
+echo "Restoring macOS services..."
+mdutil -a -i on >/dev/null 2>&1
+tmutil enable >/dev/null 2>&1
+echo "Host restored."
